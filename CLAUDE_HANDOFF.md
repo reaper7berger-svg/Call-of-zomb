@@ -134,3 +134,67 @@ Zombies have hands (palm, 4 randomly curled fingers, thumb; shared `zG.palm`/`zG
 
 ## v0.30 first-person arms
 `mkArm(dir, side)` gloved hand + bare wrist + jacket sleeve; `armR`/`armL` are children of `gun` (move with recoil, reload, knife/grenade dips). Per-weapon grip/foregrip positions in `HANDS`, applied by `placeArms(k)` from `applySkin`.
+
+## v0.31 classic Zombies HUD reskin (backup: index.backup-v0.30.html)
+CSS block "Classic Zombies HUD reskin" (Black Ops One + Oswald, fallback Impact): points bottom-left with "+N" gain pops; round bottom-centre in blood red, tally marks for rounds 1-5, white flash on change (`czHud` in hud()); weapon/ammo bottom-right with switch slide-in; `#czwarn` LOW AMMO / PRESS R TO RELOAD / NO AMMO; round perk icons above points with pop-in (`perkHudLast`); health bar, zombie counter and minimap hidden; `#czlow` low-health/downed vignette; menus restyled (left-aligned, red selection bar); START renamed SOLO; restart from pause needs a second click.
+
+## v0.32 main menu remake (phase 1 of co-op plan)
+Title menu: SOLO, MAP SELECT, OPTIONS, CREDITS (pause: RESUME, RESTART, OPTIONS). Sub-screens `#scrMaps/#scrOpts/#scrCred` via `screen(id)`. `MAPS` array drives the map grid (add maps there; locked ones show "?" + "COMPLETE <prev> MAIN QUEST"); best round per map saved on death (`deadyard.best`). Options `OPT` saved to localStorage `deadyard.opts`: mouse sensitivity, master volume (every AudioContext routes through a gain in `VOLS`), FOV, HUD scale (`--uis`). Keyboard (arrows/Enter/Esc) + gamepad (D-pad/stick, A, B) menu navigation via `menuKey()`; UI click/thud sounds. Gameplay itself has no gamepad support, so no controller-look option. NEXT: phase 2 = Node relay server, lobby + room codes, host-authoritative zombies, teammate revive.
+
+## v0.33 optimized mode
+OPTIONS > OPTIMIZED MODE (`OPT.perf`, on by default on ChromeOS): 75% render scale at 1x DPR, shadows off, camera far 70 + denser fog, fewer flamethrower sprites, antialiasing off (on next page load). `applyPerf()`.
+
+## v0.34 player body + better zombies
+`PB` player body (jacket torso, belt, pouch, legs, boots; walk swing; drops when downed) updated by `updateBody(dt)`; seen when looking down and casts a shadow. `mkZombie()` now varies skin/shirt/pants per zombie and adds neck, belt, boots, torn sleeves, ragged shirt hem, blood stains, torn-open chest with ribs, hanging jaw (counts as head), ears, hair or bald. Shared geometries in `zG`.
+
+## v0.35 renamed CALL OF ZOMB; gun hidden while knifing/throwing; zombie hair removed
+Title, page title, credits and README renamed (folder and localStorage keys keep the old dead-yard names so saves survive). During a knife/grenade action the gun dips and is hidden once it is out of the way (`gun.visible = e < .3`), shown again afterwards unless Pack-a-Punch is working.
+
+## v0.36 BO1-style movement + run animation
+CFG walk 4.8 m/s (BO1 ~190 u/s), sprint 7.4 forward-only, backpedal x0.7, strafe x0.85, jump 6.6 (~1 m). Sprint stamina 4 s (`S.stam`, regen ~4 s, needs 1 s before re-sprint; unlimited with Rush Hour). No sprint while reloading/knifing/downed; firing breaks sprint with a short sprint-out (`S.noSprint`), `shoot()` waits until `P.sb` < .35. `P.sb` sprint blend drives the run pose (gun lowered, turned in and tilted, bouncing) and hides the crosshair. Gentle bob: camera dips per step (~2.8 cm walk) with tiny roll; viewmodel figure-8 sway.
+
+## v0.37 cleaner feedback + simple ammo HUD
+`dmgNum()` and the `award()` point pops are disabled (points still added; hit marker kept); the "+N" gain beside the points counter is off. Ammo HUD: weapon name above "mag / reserve", slot list hidden, equipment line reduced to grenade pips.
+
+## v0.38 crawler zombies
+`makeCrawler(z, born)`: legs hidden (blown-off legs fly and tumble unless born that way), body lowered and laid forward, arms drag it along, speed x0.42, no catch-up. Triggers in `hitZombie`: surviving an explosion 50%; leg hits (below 0.55 m) totalling 50% of max hp, 35% chance; from round 6, 8% of spawns crawl (`wantCrawl`, applied after the rise). Panzer never crawls.
+
+## v0.39 no born crawlers
+Removed the round-6+ spawn-as-crawler chance; crawlers only come from explosions or leg damage.
+
+## v0.40 aiming + key bindings
+ADS: hold AIM (default RMB) -> `P.ads` blend: FOV zoom 22% (sniper 62% with black scope overlay `#scope`, viewmodel hidden), gun moves to centre, spread x0.3, move speed x0.6, no sprint, crosshair hidden. Key bindings: `KB` (defaults `KB_DEF`, saved in `OPT.kb`), `held(action)`, all input goes through `pressAct/releaseAct` (keyboard and mouse buttons as "Mouse0/1/2"). OPTIONS > KEY BINDINGS screen `#scrKb`: click action, press key/mouse button (Esc cancels, binding swaps with any action already on that key), reset to defaults. Main-menu control list is generated from the binds. 1-2 slot keys and H (debug damage) stay fixed.
+
+## v0.41 NACHT DER TOTEN map + Thunder Gun (backup: index.backup-v0.40.html)
+- **Second map.** `NACHT = OPT.map === 'nacht'` is decided at page load; picking a different map in MAP SELECT saves `OPT.map` and reloads (`LOADED_MAP`). `START` = spawn position per map. Map data is `NACHT_MAP/NACHT_ROOM/NACHT_LINKS/NACHT_GATES` (right above the `/*DATA*/` block, which now picks between them). Rooms: S start (spawn, 3 windows), H hallway, B bar, J hall, T storage, V stair hall, K kitchen, N link hall, arranged as a loop S-H-B-J-T-V-K-N-S. Paid doors: S-H 750, B-J 1000, S-N 1250; the rest are open archways. 13 boarded windows. Every room has a ceiling (`r!=='S' || NACHT`). No perks, no power, no Pack-a-Punch, no bears, no 47 quest on this map.
+- **How Load 47-only content is removed.** The Load 47 world (deck, upstairs, Rush Hour/Freight Fizz, barrels, Pack-a-Punch machine, workbench + parts) is still built by the same code, then `cutW(mark)` removes the scene objects, colliders, solids, lamps and `Use` entries created since `markW()` (marks `_mUp`, `_mPap`, `_m47`). Consts/functions stay defined, so other code never hits an undefined name. `isUp()` is false and `floorH()` returns 0 on Nacht; `BEAR_POS` is empty and `bearsDone()` is false; `resetFacility()` skips `setUpDoor`. If you add Load 47-only world objects, put them inside one of those marked ranges (or a new `markW()/cutW()` pair).
+- **Mystery Box on Nacht.** `BOX_LOCS` has 4 spots (start room E wall, bar E wall, storage N wall, kitchen S wall; `ry` 0 / pi/2 / -pi/2 put the wall on the box's +x side, the player stands opposite). `WONDER_CHANCE` .14 on Nacht, .10 on Load 47. `WONDERS = ['ray','thunder']`; any code that treated 'ray' as the only wonder weapon now uses `WONDERS`.
+- **Thunder Gun** (`WPN.thunder`, box only, both maps): 2 in the mag, 12 reserve, 1 s cooldown, semi. `thunderShot()` (in the Shooting section) hits every zombie in a 44-degree cone (`TG.cos` .72) up to `TG.range` 17 m (x1.35 when Pack-a-Punched = ZEUS CANNON, 1.8x damage), needs `blastLos`, dies instantly (5000 dmg), and the corpse is flung back (`z.fling`, handled at the top of the dead branch in `updateZ`). The Panzer takes `TG.panzer` (1400, treated like an explosive, so x.5) and staggers. Visual: 14 expanding blue puffs via `boomFx`. Model `mkSkin('thunder')` (flared muzzle, glowing coils, side tank), `HANDS.thunder`.
+- **Flamethrower** (FIRESTARTER, `WPN.flame`) already existed since v0.28 and is in `BOX_KEYS`, so it rolls from the box on both maps.
+- Wall guns on Nacht: SMG-9 (start room), Pump Shotgun (bar), Assault Rifle (storage), Battle Rifle (kitchen).
+- Tested headless with a stubbed THREE (no WebGL): both maps build and run with no errors, every Nacht room/window/wall-buy/box spot is reachable, 400 box rolls give Thunder Gun and Firestarter and the box moves between all 4 spots, zombies spawn and swarm the player. NOT verified: how it looks in a real renderer (wall-buy sign alignment, prop placement, lighting).
+- Ideas next: stacked upstairs for Nacht like the original, Nacht-specific quest, a Thunder Gun kill sound/ragdoll polish, per-map best-round display already works (`deadyard.best` keyed by map id).
+
+## v0.42 windows block the player
+`resolve()` (player only) also collides with every `Bars[i].col`, so the player can never leave through a window, even with 0 boards. Zombies use `pushOut()`/`colliders`, so they still pass once the boards are torn off.
+
+## v0.43 window look
+Each `Bars` gate now draws as a window (lower/upper wall, ledge, frame); planks span y .9-2.3. Zombies lift over the ledge in `updateZ` once boards are gone. Not visually verified.
+
+## v0.44 outside scenery
+Load 47 only: fence, dead trees, rubble and broken walls placed in void cells, visual only. Not visually verified.
+
+## v0.45 The Abandoned Bunker
+`BUNKER` (NACHT is also true for it, to strip Load 47 content). Original layout `BK_*`: rooms S, M, P, R in a loop plus yard C; raised half-level (1.2 m) from R into the yard via `floorH`. Syntax checked only.
+
+## v0.46 bunker second floor
+Replaces the half-level: stacked floor at y 4.3 over all four rooms, stairs in room R, balcony over the yard. No upstairs windows/spawns yet.
+
+## v0.47 SFX + kill feel
+`gunSound/killSound/reloadSound/stepSound` before `shoot()`; door rumble, deny buzz. Not auditioned.
+
+## v0.48 gun sounds
+`renderGun` pre-renders 3 buffers per gun, played through a compressor. Not auditioned.
+
+## v0.49 FPS counter
+`#fps` top right, own rAF loop at the end of index.html.
