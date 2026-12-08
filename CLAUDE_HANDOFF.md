@@ -64,7 +64,7 @@ The yard map was replaced by a room grid (`MAP`, 14x14 cells of 6 m; letters = r
 `S.slots` is exactly 2 long (keys 1-2, Q toggles). `giveGun(key)` is the only way a gun enters the inventory (wall-buy, Mystery Box, anything new): owned -> refill that slot (upgrade state kept); free slot -> fill it; both full -> replace the HELD gun. `repl(key)` adds "REPLACES <gun>" to prompts. Pack-a-Punch upgrades the held slot in place (`PAP.slot`), so it never changes the count. Ammo is stored per slot (`saveSlot`/`loadSlot`).
 
 ## v0.9 secret Pack-a-Punch vault
-Room `X` (MAP row 0, above the courtyard) is behind a sealed door (LINKS price -1 = secret, no purchase prompt). `BEAR_POS` = 4 teddy bears (start room, power room, armory, courtyard corners). A bear is "found" within 3.2 m; after that every zombie kill within `BEAR_R` (14 m; found within 6 m) of the nearest unfinished bear counts for it (`bearKill`, called from `hitZombie`), 30 each (`BEAR_KILLS`). When all 4 are done: `VAULT` opening sequence (rumble sound, camera shake, door shake then slide, `openDoor`). Progress HUD = `#bears`. The Pack-a-Punch machine now lives in the vault (needs power). Upgraded guns get per-weapon colours (`PAP_COL`): tracer, muzzle flash, viewmodel glow + strip.
+Room `X` (MAP row 0, above the courtyard) is behind a sealed door (LINKS price -1 = secret, no purchase prompt). `BEAR_POS` = 4 teddy bears (start room, power room, armory, courtyard corners). A bear is "found" within 3.2 m; after that every zombie kill within `BEAR_R` (14 m; found within 6 m; a floor ring `b.ring` shows it once found) of the nearest unfinished bear counts for it (`bearKill`, called from `hitZombie`), 30 each (`BEAR_KILLS`). When all 4 are done: `VAULT` opening sequence (rumble sound, camera shake, door shake then slide, `openDoor`). Progress HUD = `#bears`. The Pack-a-Punch machine now lives in the vault (needs power). Upgraded guns get per-weapon colours (`PAP_COL`): tracer, muzzle flash, viewmodel glow + strip.
 
 ## v0.10 difficulty progression
 `applyDifficulty(z)` (called in `spawnZ`) sets every per-zombie stat from the round: gait (walk/run/sprint mix via `pRun`/`pSprint`), speed, hp (`zHealth`), and an aggression value `a` (0..1 by round 25) driving damage, attack cooldown, wind-up, sight range, turn rate, barricade tear speed, stagger resistance and far-away catch-up speed. Animation reads `z.run`. Round size/spawn delay formulas are in `updateWaves`. Tune everything from `applyDifficulty`/`zHealth`.
@@ -76,3 +76,61 @@ Section `Equipment: knife (V) and frag grenades (G)` (before `Health`). Tuning t
 - Grenades: `throwNade()` -> pin sound, `releaseNade()` (stock is only spent at release; getting downed mid-throw cancels for free) -> `stepNade()` (sub-stepped sphere vs `colliders`, ground, room ceilings, bounce + friction) -> `explode(pos)`: area damage through `hitZombie`, knockback + stun for survivors, self damage, `S.bshake` camera shake, one persistent `boomLight` (never add/remove lights at runtime, it recompiles shaders), sprite/mesh effects driven by `Booms` closures. Sounds are WebAudio (`noise()`, `tone()`).
 - Stock: `resupplyNades()` at each round start (tops up to `GR.start`), `maxAmmo()` sets `GR.max`, `resetEquip()` in `reset()`.
 - Fixed: `reset()` had `S.slot = 0; updatePerkHud();` swallowed by a `//` comment (restarting after dying with slot 2 selected crashed `loadSlot`). `dmgNum` now skips points behind the camera.
+
+## v0.12 zombie body collision
+`bodyBlock()` (called at the end of `updateWaves`) keeps the player and live zombies `BODY` (0.8 m) apart; keep it below `ATK`. Zombies are also pushed back out of walls after zombie-zombie separation.
+
+## v0.13 The 47
+Section `The 47` (before Health). Manifest appears when all 4 bears are done; parts in rooms S, A, P, C (`PARTS47`); workbench in power room (-34,8). State `L47`, reset by `reset47()`. Tap = slug, 1 s hold = sticky.
+
+## v0.14 upper level + Freight Fizz
+Courtyard deck and stairs (x 10..28, z -30..-22). Height comes from `floorH(x,z)`; keep it in sync with the `deckBox` calls. Zombies and nav use it (`stepOk`, `los`, `pushOut`). Not a stacked floor. Freight Fizz (`S.perks.freight`): sprint ram in `bodyBlock`.
+
+## v0.15 spawn room second floor
+Stacked floor at y 4.3 (x 6..18, z 30..42), stairs x -8..6, z 35..38. Nav has two layers (`node`, `link`). `floorH(x,z,y)` must match the geometry. TODO: explosions, `blastLos` and E-prompts do not account for floors.
+
+## v0.16 blackout
+`updateBlackout(dt)`: active during every 8th round; lamps use `o.dim`. Ends when the round ends.
+
+## v0.17 full upstairs
+Upper floor covers the spawn room (`isUp`), enclosed with `shut()` walls. Paid door `UPD` (1000) -> catwalk over north hall -> stairs into courtyard. `Use` entries have optional `y`.
+
+## v0.18
+Only `deck` colliders can be stood on. Workbench is a table. Upstairs has 4 rooms; Rush Hour perk (25% move speed); barrels and shelves.
+
+## v0.19
+Outside stairs now run west (x -15..-1, z -15..-12) from a landing, clear of the courtyard door at (3,-12). Catwalk uses `rail()`. Spawn bear is upstairs.
+
+## v0.20
+Kills near a found bear send a soul (`spawnSoul`). Bear HUD and count labels removed. A bear icon appears on the HUD per completed bear (`bearIcons`).
+
+## v0.21
+New zombies rise from the ground (`z.rise`, `RISE` s) with the user's MP3 embedded as `RISE_MP3` (`riseSound`).
+
+## v0.22 Lost Shipment rework
+Manifest removed. Order: 4 parts -> assemble base 47 at workbench (`L47.built`) -> operator test -> calibration -> MK-II. Parts are live from the start; `quest47()` plays a hiss+clank cue from the nearest part within 10 m. Workbench: 4 parts -> operator test -> `spawnPanzer()` (hp 4000 +800 per spawn, cap 16000, x1.7 scale, 150 melee, flamethrower cone DoT 7.5 s cd, faceplate = 10% hp on head hits -> 10 s berserk). `hitPanzer()`: bullets 10%, shotgun 15%, explosives 50%; ignores Insta-Kill. Kill -> `L47.passed`, then E = 20 s calibration within 3.05 m (leaving restarts). Success -> `L47.mk2`, music box, MK-II: V with the 47 = `mkSwing()` (150 dmg blast, 1.5 s stun + knockback, 1.5 s cd). Panzer recurs every 4th round after the test. Perk limit 4 (`S.order`, oldest dropped).
+TODO: claw grab, power-core weak point, co-op scaling (no co-op), Gorg, Inventory Check event, Map Browser menu.
+
+## v0.23 "Assemble Load 47" flow (replaces v0.22 order)
+All 4 bears done (`bearsDone()`) -> workbench hiss+clank cue within 12 m -> inspect (`L47.found`, parts go live) -> parts, metallic tick every 1.5 s while in the same room (`zoneAt`) as an uncollected part, click on pickup -> operator test (Panzer) -> "TEST PASSED. ASSEMBLY READY." -> 20 s calibration -> 3 s assembly -> base 47 -> Pack-a-Punch it (`R47()`; `shelf47` bears next to PaP light one by one while it works) -> `L47.filled` -> each following round is a Red Shift (`markRed` in spawnZ, `redKill` in hitZombie; count `redCount()` 8/12/16 at rounds 10/15/20+; killing a non-red invalidates the round) -> `L47.mkReady` -> workbench installs melee head: `L47.mk2`, PAPW.t47 renamed THE 47 MK-II.
+
+## v0.24 wall perk bottles
+Perk machines replaced by wall displays: `perkWall(key,x,z,face,y)` (backboard 0.38 m behind the old machine centre, shelf, sign) + `perkBottle(key,g)` unique models: Jug barrel (bobs), Speed Cola slim soda + spinning ring, Double Tap shell with twin necks, Quick Revive round flask + pulsing cross, Rush Hour turning hourglass, Freight Fizz jerrycan. All purchases go through `buyPerk(key, note)` (4-perk limit now covers Rush Hour and Freight Fizz too). Old machine colliders are gone. If a backboard floats off a wall, adjust the 0.38 offset in perkWall.
+
+## v0.25 Mystery Box flip + teddy bear move
+Box is now a group `boxG` (body + `lidPivot`, hinge on the wall side so the lid opens away from the player) with a movable collider `boxCol` (nav:false). `BOX_LOCS` = 4 spots (courtyard E, armory E, power room W, courtyard W); `placeBox(i)` moves body, light, beam and the `boxUse` prompt. After `BOX.limit` uses (4-8, random) each roll has a 35% teddy bear chance: "BYE BYE!", cost refunded, state 'leaving' (box lifts and spins away, 4 s), then it reappears at a different spot. `resetBox()` returns it to spot 0.
+
+## v0.26 robot Panzer
+`robotize(z)` in spawnPanzer: gunmetal armour, helmet + glass faceplate (`z.plateM`, hidden when the faceplate breaks), red visor, orange chest power-core slit, shoulder pads, jetpack with blue thrusters, claw + red light on the right arm. Speed 3.1 (was 1.9), berserk 5.4 (was 4.2).
+
+## v0.27 Panzer claw grab
+`G47` grab state, `startGrab/releaseGrab/updateGrab` (called from quest47). 7 s cooldown, 3-12 m range with line of sight, not while berserk or during a grab; pulls the player in at 7 m/s with a steel cable mesh `cable47`, holds 1.5 s then punches (z.dmg). A head hit or explosive damage on the grabbing Panzer (`hitPanzer`) breaks free: claw off for 12 s, Panzer staggers. Times out after 5 s.
+
+## v0.28 gun models + new box guns + flamethrower
+`mkSkin(key)` builds a detailed model per weapon (pistol, m4, smg, shotgun, rifle, ray, lmg, sniper, revolver, flame, t47); `applySkin()` in loadSlot shows it on the viewmodel (old generic parts hidden, `cur.vm` scaling no longer used) and positions the shared `mag` (reload anim uses `mag.userData.y`). Box previews use the same models. New box guns: HEAVY LMG, LONGSHOT .50, IRON SIX, FIRESTARTER (with PaP names/colours). Flamethrower `FL`: infinite fuel, cone 7 m / ~22°, heat +1.1% per tick, overheat at 100% = 3 s lockout, cools 30%/s when not firing; ammo HUD shows heat.
+
+## v0.29 zombie hands + perk machines are back
+Zombies have hands (palm, 4 randomly curled fingers, thumb; shared `zG.palm`/`zG.finger`, hand group at the end of each arm). `perkWall()` now builds a full machine again at the old centre (solid cabinet, plinth, side trims, dispenser slot, coin panel, sign) with that perk's unique bottle (`perkBottle`) inside a glass case on top.
+
+## v0.30 first-person arms
+`mkArm(dir, side)` gloved hand + bare wrist + jacket sleeve; `armR`/`armL` are children of `gun` (move with recoil, reload, knife/grenade dips). Per-weapon grip/foregrip positions in `HANDS`, applied by `placeArms(k)` from `applySkin`.
