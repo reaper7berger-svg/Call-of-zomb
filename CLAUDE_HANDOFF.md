@@ -198,3 +198,9 @@ Replaces the half-level: stacked floor at y 4.3 over all four rooms, stairs in r
 
 ## v0.49 FPS counter
 `#fps` top right, own rAF loop at the end of index.html.
+
+## v0.50 merge: dead-yard line (v0.42-0.45) into main, SFX kept
+Three-way merge of the old dead-yard build into this one. Everything from main stays (Nacht, Bunker, v0.47 SFX, v0.48 rendered gun sounds, FPS counter, Red Shift code). Added for Load 47 only: loft fountain + "Pressure" MK-II quest (v0.42), balcony/catwalk with fountain removed in favour of the centre yard (v0.45): zone `Y` (MAP cols 2-6, rows 5-9), links hall->yard [0,9,0,750] and courtyard->yard [-15,-12,1,1000], 2 yard windows, dead trees + crates (skipped on Nacht/Bunker), `wallBuy(..., y)` height param, Stamin-Up at (-8,-11.5), `isUp` includes the stair landing (and is now parenthesised so it is false on Nacht/Bunker). The Red Shift trigger after filling the chambers is replaced by the fountain/valve message. `deny()` keeps main's synthesized buzz.
+Fountain fix: `FT` moved from (-15,3) to (-18,-1) so its collider (+-2.4 m) and basin no longer overlap the yard stairs (x -14..0, z 4..7). Not visually verified; syntax checked only.
+
+Follow-up: the fountain section is wrapped in `markW()/cutW(_mFt)`, so the fountain, loft LMG/Longshot wall buys and Stamin-Up exist on Load 47 only (not Nacht/Bunker).
